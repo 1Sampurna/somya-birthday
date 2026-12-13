@@ -1,173 +1,370 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#160d25">
-  <meta name="description" content="A little birthday universe made especially for Somya.">
+  <meta name="theme-color" content="#f5ebdd">
   <title>For Somya ✨</title>
+  <meta name="description" content="A little world made especially for Somya.">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+
   <link rel="stylesheet" href="style.css">
+
+  <!-- 3D and cinematic animation libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+  <script src="script.js" defer></script>
 </head>
-<body>
+
+<body data-stage="all">
+
+  <!-- Loading screen -->
+  <div class="loader" id="loader">
+    <div class="loader-orbit">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+    <p>Creating a little magic...</p>
+  </div>
+
+  <!-- Music entry screen -->
+  <div class="tap-screen" id="tapScreen">
+    <div class="tap-card glass">
+      <div class="tap-star">✦</div>
+      <p class="eyebrow">A LITTLE SURPRISE FOR YOU</p>
+      <h2>Something special<br><i>is waiting...</i></h2>
+      <p class="tap-copy">A little music, a few memories, and lots of appreciation.</p>
+      <button class="primary-btn" id="enterBtn">Tap to enter <span>↗</span></button>
+      <small>Turn up your volume for the experience ♡</small>
+    </div>
+  </div>
+
+  <!-- Background decoration -->
+  <div class="grain"></div>
   <div class="ambient ambient-one"></div>
   <div class="ambient ambient-two"></div>
-  <div class="grain"></div>
 
-  <header class="topbar">
-    <a class="brand" href="#home" aria-label="For Somya home"><span class="brand-dot"></span> a little universe</a>
-    <span class="top-date">13 — 15 DECEMBER</span>
+  <!-- Navigation -->
+  <header class="site-header">
+    <a href="#home" class="brand-mark">S<span>✦</span></a>
+
+    <nav class="nav-links">
+      <a href="#home" class="nav-link active">Home</a>
+      <a href="#memories" class="nav-link">Memories</a>
+      <a href="#little-things" class="nav-link">Little Things</a>
+      <a href="#birthday" class="nav-link">Birthday</a>
+    </nav>
+
+    <span class="header-note">MADE WITH ♡</span>
   </header>
 
   <main>
-    <section class="hero section-shell" id="home">
+
+    <!-- HERO -->
+    <section class="hero section" id="home">
+      <div class="hero-grid"></div>
+
       <div class="hero-copy">
-        <p class="eyebrow"><span class="eyebrow-line"></span> A LITTLE SURPRISE FOR</p>
-        <h1 id="heroName">SOMYA<span class="hero-star">✦</span></h1>
-        <p class="hero-subtitle">Some people make ordinary days feel a little more special.</p>
-        <p class="hero-odia" lang="or">ତୁମ ହସ ସବୁବେଳେ ଏମିତି ରହୁ।</p>
-        <a class="primary-button" href="#countdown"><span id="heroButtonText">Discover your surprise</span><span aria-hidden="true">↗</span></a>
+        <p class="eyebrow hero-eyebrow">
+          <span class="eyebrow-line"></span>
+          A LITTLE WORLD FOR SOMYA
+        </p>
+
+        <h1 class="hero-title">
+          Some people<br>
+          make life feel<br>
+          <i>a little brighter.</i>
+        </h1>
+
+        <p class="hero-description">
+          And this little corner of the internet is dedicated to one of them.
+          A collection of memories, little things and reasons to smile.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#memories" class="primary-btn">Explore the memories <span>↗</span></a>
+          <span class="hero-date">15 · 12 · 2026</span>
+        </div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
-        <div class="moon"></div>
-        <span class="star star-a">✦</span><span class="star star-b">✧</span><span class="star star-c">✦</span>
-        <span class="spark spark-a"></span><span class="spark spark-b"></span><span class="spark spark-c"></span>
-        <div class="art-caption">made with a little extra care <span>♡</span></div>
+
+      <!-- Three.js 3D scene -->
+      <div class="hero-visual" id="heroVisual">
+        <canvas id="threeCanvas"></canvas>
+
+        <div class="visual-label label-top glass">
+          <span class="label-dot"></span>
+          A LITTLE BIT OF MAGIC
+        </div>
+
+        <div class="visual-label label-bottom glass">
+          <span>✦</span> MADE JUST FOR YOU
+        </div>
       </div>
-      <div class="scroll-note"><span></span> SCROLL TO EXPLORE</div>
+
+      <div class="hero-bottom">
+        <span>SCROLL TO EXPLORE</span>
+        <div class="scroll-line"><span></span></div>
+        <span>01 / 04</span>
+      </div>
     </section>
 
-    <section class="countdown-section section-shell" id="countdown">
+    <!-- COUNTDOWN -->
+    <section class="countdown-section section" id="countdown-section">
+      <div class="section-heading centered">
+        <p class="eyebrow">THE WAIT IS ALMOST OVER</p>
+        <h2>A day worth <i>celebrating.</i></h2>
+        <p>Counting down to your special day.</p>
+      </div>
+
+      <div class="countdown glass">
+        <div class="time-unit">
+          <strong id="days">00</strong>
+          <span>DAYS</span>
+        </div>
+        <b>:</b>
+        <div class="time-unit">
+          <strong id="hours">00</strong>
+          <span>HOURS</span>
+        </div>
+        <b>:</b>
+        <div class="time-unit">
+          <strong id="minutes">00</strong>
+          <span>MINUTES</span>
+        </div>
+        <b>:</b>
+        <div class="time-unit">
+          <strong id="seconds">00</strong>
+          <span>SECONDS</span>
+        </div>
+      </div>
+
+      <p class="countdown-caption">A little more time until the celebration begins ✨</p>
+    </section>
+
+    <!-- MEMORIES -->
+    <section class="memories-section section" id="memories">
       <div class="section-heading">
-        <p class="eyebrow">THE LITTLE COUNTDOWN</p>
-        <h2 id="countdownTitle">A surprise is on its way.</h2>
-        <p id="countdownDescription">A little something, revealed one day at a time.</p>
+        <p class="eyebrow">A FEW MOMENTS TO KEEP</p>
+        <h2>Little pieces of <i>happiness.</i></h2>
+        <p>Some moments deserve more than just a place in the gallery.</p>
       </div>
-      <div class="countdown-grid">
-        <article class="count-card count-card-main">
-          <span class="card-kicker">TIME UNTIL THE BIG DAY</span>
-          <div class="timer" aria-live="polite">
-            <div><strong id="days">--</strong><span>DAYS</span></div>
-            <i>:</i><div><strong id="hours">--</strong><span>HOURS</span></div>
-            <i>:</i><div><strong id="minutes">--</strong><span>MINUTES</span></div>
-            <i>:</i><div><strong id="seconds">--</strong><span>SECONDS</span></div>
-          </div>
-          <p class="timer-footnote" id="timerFootnote">Counting down to 15 December · Indian Standard Time</p>
-        </article>
-        <article class="count-card day-card" id="dayCard">
-          <div class="day-icon">✧</div>
-          <span class="card-kicker" id="dayKicker">YOUR DAY-BY-DAY SURPRISE</span>
-          <h3 id="dayTitle">Something is coming...</h3>
-          <p id="dayMessage">A little mystery today. A little more tomorrow.</p>
-          <span class="day-number" id="dayNumber">01 / 03</span>
-        </article>
-      </div>
-      <div class="timeline" aria-label="Three day birthday countdown">
-        <div class="timeline-item" data-day="13"><span>13</span><small>THE TEASER</small></div>
-        <div class="timeline-track"></div>
-        <div class="timeline-item" data-day="14"><span>14</span><small>THE MEMORIES</small></div>
-        <div class="timeline-track"></div>
-        <div class="timeline-item" data-day="15"><span>15</span><small>YOUR DAY</small></div>
-      </div>
-    </section>
 
-    <section class="intro-section section-shell reveal" id="little-note">
-      <div class="section-heading left-heading">
-        <p class="eyebrow">A NOTE FOR YOU</p>
-        <h2>Just a little reminder...</h2>
-      </div>
-      <div class="note-card">
-        <span class="note-mark">“</span>
-        <p>You're one of those people who bring good energy wherever they go. I hope life gives you plenty of reasons to smile, new things to explore, and moments worth remembering.</p>
-        <p class="note-odia" lang="or">ତୁମ ଜୀବନ ଖୁସି, ସଫଳତା ଓ ସୁନ୍ଦର ସ୍ମୃତିରେ ଭରିଯାଉ।</p>
-        <span class="note-signoff">A little note, just for you <span>♡</span></span>
-      </div>
-    </section>
-
-    <section class="memories-section section-shell reveal" id="memories">
-      <div class="section-heading">
-        <p class="eyebrow">THE LITTLE THINGS</p>
-        <h2>Moments worth keeping.</h2>
-        <p>Some snapshots, some smiles, and a few memories along the way.</p>
-      </div>
       <div class="memory-grid">
-        <figure class="memory-card memory-tall">
-          <img src="assets/images/memory-1.jpg" alt="A favourite memory" onerror="this.style.display='none'; this.parentElement.classList.add('image-placeholder')">
-          <figcaption><span>01</span> A favourite moment</figcaption>
-        </figure>
-        <figure class="memory-card memory-wide">
-          <img src="assets/images/memory-2.jpg" alt="A happy moment" onerror="this.style.display='none'; this.parentElement.classList.add('image-placeholder')">
-          <figcaption><span>02</span> One for the memory book</figcaption>
-        </figure>
-        <figure class="memory-card">
-          <img src="assets/images/memory-3.jpg" alt="A special memory" onerror="this.style.display='none'; this.parentElement.classList.add('image-placeholder')">
-          <figcaption><span>03</span> Little joys</figcaption>
-        </figure>
-        <figure class="memory-card">
-          <img src="assets/images/memory-4.jpg" alt="A memorable day" onerror="this.style.display='none'; this.parentElement.classList.add('image-placeholder')">
-          <figcaption><span>04</span> Good times</figcaption>
-        </figure>
-        <figure class="memory-card memory-wide">
-          <img src="assets/images/memory-5.jpg" alt="A moment to remember" onerror="this.style.display='none'; this.parentElement.classList.add('image-placeholder')">
-          <figcaption><span>05</span> Another little memory</figcaption>
-        </figure>
-        <figure class="memory-card">
-          <img src="assets/images/memory-6.jpg" alt="A cheerful memory" onerror="this.style.display='none'; this.parentElement.classList.add('image-placeholder')">
-          <figcaption><span>06</span> Keep smiling</figcaption>
-        </figure>
+
+        <article class="memory-card memory-large">
+          <div class="memory-image-wrap">
+            <img src="assets/images/photo1.jpg" alt="A special memory" loading="lazy">
+            <span class="memory-number">01</span>
+          </div>
+          <div class="memory-caption">
+            <span>A MOMENT TO REMEMBER</span>
+            <p>Some memories just stay.</p>
+          </div>
+        </article>
+
+        <article class="memory-card memory-small">
+          <div class="memory-image-wrap">
+            <img src="assets/images/photo2.jpg" alt="A happy memory" loading="lazy">
+            <span class="memory-number">02</span>
+          </div>
+          <div class="memory-caption">
+            <span>THE LITTLE THINGS</span>
+            <p>Happiness in the simplest moments.</p>
+          </div>
+        </article>
+
+        <article class="memory-card memory-small">
+          <div class="memory-image-wrap">
+            <img src="assets/images/photo3.jpg" alt="A beautiful memory" loading="lazy">
+            <span class="memory-number">03</span>
+          </div>
+          <div class="memory-caption">
+            <span>GOOD TIMES</span>
+            <p>One for the memory book.</p>
+          </div>
+        </article>
+
+        <article class="memory-card memory-large">
+          <div class="memory-image-wrap">
+            <img src="assets/images/photo4.jpg" alt="A favourite memory" loading="lazy">
+            <span class="memory-number">04</span>
+          </div>
+          <div class="memory-caption">
+            <span>FOREVER A FAVOURITE</span>
+            <p>Worth remembering, always.</p>
+          </div>
+        </article>
+
+        <article class="memory-card memory-small">
+          <div class="memory-image-wrap">
+            <img src="assets/images/photo5.jpg" alt="A fun memory" loading="lazy">
+            <span class="memory-number">05</span>
+          </div>
+          <div class="memory-caption">
+            <span>THE SMILES</span>
+            <p>Keep that smile going.</p>
+          </div>
+        </article>
+
+        <article class="memory-card memory-small">
+          <div class="memory-image-wrap">
+            <img src="assets/images/photo6.jpg" alt="A special day" loading="lazy">
+            <span class="memory-number">06</span>
+          </div>
+          <div class="memory-caption">
+            <span>GOOD OLD DAYS</span>
+            <p>A little throwback.</p>
+          </div>
+        </article>
+
+        <article class="memory-card memory-small">
+          <div class="memory-image-wrap">
+            <img src="assets/images/photo7.jpg" alt="A cheerful moment" loading="lazy">
+            <span class="memory-number">07</span>
+          </div>
+          <div class="memory-caption">
+            <span>PURE JOY</span>
+            <p>Moments like these.</p>
+          </div>
+        </article>
+
+        <article class="memory-card memory-large">
+          <div class="memory-image-wrap">
+            <img src="assets/images/photo8.jpg" alt="A memory to cherish" loading="lazy">
+            <span class="memory-number">08</span>
+          </div>
+          <div class="memory-caption">
+            <span>ONE MORE FOR THE ALBUM</span>
+            <p>And many more to come.</p>
+          </div>
+        </article>
+
       </div>
-      <p class="asset-hint">Photo placeholders are ready. Add your pictures in <code>assets/images/</code> using the filenames shown in the guide.</p>
     </section>
 
-    <section class="wishes-section section-shell reveal" id="wishes">
-      <div class="section-heading">
-        <p class="eyebrow">A FEW GOOD WISHES</p>
-        <h2>For all the days ahead.</h2>
-        <p>Tap a card to reveal a little wish.</p>
+    <!-- LITTLE THINGS -->
+    <section class="little-section section" id="little-things">
+      <div class="section-heading centered">
+        <p class="eyebrow">THINGS WORTH APPRECIATING</p>
+        <h2>It's the little things<br>that make you <i>you.</i></h2>
+        <p>A few things that deserve to be said out loud.</p>
       </div>
-      <div class="wish-grid">
-        <button class="wish-card" type="button" aria-expanded="false">
-          <span class="wish-icon">✦</span><span class="wish-label">For your dreams</span>
-          <span class="wish-hidden">May you find the courage to chase every dream and the joy of watching it come true.</span>
-          <span class="wish-tap">TAP TO OPEN ↗</span>
-        </button>
-        <button class="wish-card" type="button" aria-expanded="false">
-          <span class="wish-icon">☼</span><span class="wish-label">For your smile</span>
-          <span class="wish-hidden">May your days be full of genuine laughter, kind people and little reasons to be happy.</span>
-          <span class="wish-tap">TAP TO OPEN ↗</span>
-        </button>
-        <button class="wish-card" type="button" aria-expanded="false">
-          <span class="wish-icon">♡</span><span class="wish-label">For your journey</span>
-          <span class="wish-hidden" lang="or">ତୁମ ଆଗାମୀ ଦିନଗୁଡ଼ିକ ଖୁସି ଓ ସଫଳତାରେ ଭରି ରହୁ।</span>
-          <span class="wish-tap">TAP TO OPEN ↗</span>
-        </button>
+
+      <div class="things-grid">
+        <article class="thing-card glass">
+          <span class="thing-icon">✦</span>
+          <span class="thing-index">01</span>
+          <h3>Your energy</h3>
+          <p>You bring your own kind of energy wherever you go. Never lose that spark.</p>
+        </article>
+
+        <article class="thing-card glass">
+          <span class="thing-icon">☼</span>
+          <span class="thing-index">02</span>
+          <h3>Your smile</h3>
+          <p>Some smiles can make an ordinary day feel a little less ordinary.</p>
+        </article>
+
+        <article class="thing-card glass">
+          <span class="thing-icon">♡</span>
+          <span class="thing-index">03</span>
+          <h3>Your kindness</h3>
+          <p>The little ways you care about people say more than you probably realise.</p>
+        </article>
+
+        <article class="thing-card glass">
+          <span class="thing-icon">✧</span>
+          <span class="thing-index">04</span>
+          <h3>Being yourself</h3>
+          <p>Keep being unapologetically you. The world needs more of that.</p>
+        </article>
+      </div>
+
+      <div class="little-note">
+        <span>✦</span>
+        <p>Never underestimate the good you bring into the lives around you.</p>
+        <span>✦</span>
       </div>
     </section>
 
-    <section class="birthday-section section-shell reveal" id="birthday">
-      <div class="birthday-glow"></div>
-      <p class="eyebrow">THE DAY WE'VE BEEN WAITING FOR</p>
-      <div class="cake" aria-label="Birthday cake illustration">
-        <div class="flame" id="flame"></div><div class="candle"></div>
-        <div class="cake-top"></div><div class="cake-middle"></div><div class="cake-bottom"></div>
-        <div class="cake-plate"></div>
+    <!-- BIRTHDAY -->
+    <section class="birthday-section section" id="birthday">
+      <div class="birthday-backdrop"></div>
+
+      <div class="birthday-content">
+        <p class="eyebrow">TODAY IS ALL ABOUT YOU</p>
+
+        <h2 class="birthday-title">
+          Happy Birthday,<br>
+          <i>Somya.</i>
+        </h2>
+
+        <p class="birthday-message">
+          Here's to more laughter, more adventures, unexpected happy moments
+          and a year filled with things that make you genuinely smile.
+          Keep shining, keep growing and keep being you.
+        </p>
+
+        <div class="cake-scene">
+          <div class="cake-glow"></div>
+          <div class="cake">
+            <div class="candle candle-one"><span class="flame"></span></div>
+            <div class="candle candle-two"><span class="flame"></span></div>
+            <div class="candle candle-three"><span class="flame"></span></div>
+            <div class="cake-top"></div>
+            <div class="cake-layer cake-middle"></div>
+            <div class="cake-layer cake-bottom"></div>
+            <div class="cake-plate"></div>
+          </div>
+        </div>
+
+        <button class="primary-btn birthday-btn" id="celebrateBtn">
+          Make a wish <span>✦</span>
+        </button>
+
+        <p class="birthday-signoff">With lots of good wishes, always ♡</p>
       </div>
-      <h2 id="birthdayTitle">A very happy birthday, Somya!</h2>
-      <p class="birthday-odia" lang="or">ଜନ୍ମଦିନର ଅନେକ ଅନେକ ଶୁଭେଚ୍ଛା! ❤️</p>
-      <p class="birthday-copy" id="birthdayCopy">Keep being curious, keep growing, and keep being wonderfully you.</p>
-      <button class="primary-button celebrate-button" id="celebrateButton" type="button">Make a little wish <span>✦</span></button>
-      <p class="wish-feedback" id="wishFeedback" aria-live="polite"></p>
+
+      <div class="birthday-floating floating-one">✦</div>
+      <div class="birthday-floating floating-two">♡</div>
+      <div class="birthday-floating floating-three">✧</div>
     </section>
+
   </main>
 
-  <footer class="footer">
-    <p>Made with care, especially for <strong>SOMYA</strong> <span>♡</span></p>
-    <a href="#home">BACK TO THE TOP ↑</a>
+  <footer class="site-footer">
+    <span>MADE WITH ♡</span>
+    <p>A little corner of happiness for Somya.</p>
+    <span>15 · 12 · 2026</span>
   </footer>
 
-  <script src="script.js"></script>
+  <!-- Music player -->
+  <div class="music-player glass" id="musicPlayer">
+    <button class="music-toggle" id="musicToggle" aria-label="Play or pause music">Ⅱ</button>
+    <div class="music-info">
+      <strong>Achi Lagti Ho</strong>
+      <span>For this little moment</span>
+    </div>
+    <button class="music-volume" id="volumeToggle" aria-label="Mute or unmute">♫</button>
+    <audio id="bgMusic" src="assets/audio/achi-lagti-ho.mp3" loop preload="auto"></audio>
+  </div>
+
+  <!-- Photo lightbox -->
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lightboxClose" aria-label="Close">×</button>
+    <img src="" alt="Selected memory" id="lightboxImage">
+  </div>
+
+  <div class="wish-message" id="wishMessage">
+    <span>✦</span>
+    May this year be your happiest one yet!
+  </div>
+
 </body>
 </html>
