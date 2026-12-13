@@ -1,157 +1,855 @@
-// SOMYA Birthday Website — vanilla JavaScript
-// Countdown uses Asia/Kolkata (IST), independent of the visitor's device timezone.
 
-const TIME_ZONE = "Asia/Kolkata";
-const BIRTHDAY_MONTH = 12; // December
-const BIRTHDAY_DAY = 15;
-const REVEAL_HOUR = 0; // Midnight IST
+/* ==========================================
+   SOMYA — CINEMATIC 3D BIRTHDAY EXPERIENCE
+   Three.js + GSAP + Vanilla JavaScript
+========================================== */
 
-const $ = (selector) => document.querySelector(selector);
+/*
+  PREVIEW OPTIONS:
+  null  = Automatic date-based website
+  "all" = Show all sections for testing
+  "mystery" = Preview 13 December
+  "memories" = Preview 14 December
+  "birthday" = Preview 15 December
 
-function istParts(date = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIME_ZONE,
-    year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", second: "2-digit",
-    hourCycle: "h23"
-  }).formatToParts(date);
-  return Object.fromEntries(parts.filter(p => p.type !== "literal").map(p => [p.type, Number(p.value)]));
-}
+  Keep null when publishing.
+*/
 
-// Convert the next birthday's midnight in IST to a UTC timestamp.
-// This also handles the year changing after 15 December.
-function nextBirthdayIST(now = new Date()) {
-  const p = istParts(now);
-  let year = p.year;
-  if (p.month > BIRTHDAY_MONTH || (p.month === BIRTHDAY_MONTH && p.day >= BIRTHDAY_DAY)) {
-    year += 1;
-  }
-  // India is UTC+05:30. 18:30 UTC on Dec 14 is midnight IST on Dec 15.
-  return Date.UTC(year, BIRTHDAY_MONTH - 1, BIRTHDAY_DAY, REVEAL_HOUR - 5, 30, 0);
-}
+const PREVIEW_STAGE = null;
 
-function currentStage() {
-  const p = istParts();
-  if (p.month === BIRTHDAY_MONTH && p.day === 13) return 1;
-  if (p.month === BIRTHDAY_MONTH && p.day === 14) return 2;
-  if (p.month === BIRTHDAY_MONTH && p.day === 15) return 3;
-  if (p.month === BIRTHDAY_MONTH && p.day < 13) return 0;
-  return 0; // Outside the three-day window, show the pre-countdown state.
-}
+const BIRTHDAY_DATE = new Date("2026-12-15T00:00:00+05:30");
 
-function updateCountdown() {
-  const now = new Date();
-  const p = istParts(now);
-  const birthday = nextBirthdayIST(now);
-  const diff = Math.max(0, birthday - now.getTime());
-  const totalSeconds = Math.floor(diff / 1000);
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
+document.addEventListener("DOMContentLoaded", () => {
+  setupLoader();
+  setupDateStage();
+  setupCountdown();
+  setupNavigation();
+  setupMusic();
+  setupGallery();
+  setupWishButton();
+  setupRevealAnimations();
+  setup3DScene();
+  setupMagneticEffects();
+});
 
-  $("#days").textContent = String(days).padStart(2, "0");
-  $("#hours").textContent = String(hours).padStart(2, "0");
-  $("#minutes").textContent = String(minutes).padStart(2, "0");
-  $("#seconds").textContent = String(seconds).padStart(2, "0");
 
-  const stage = currentStage();
-  const title = $("#countdownTitle");
-  const description = $("#countdownDescription");
-  const dayTitle = $("#dayTitle");
-  const dayMessage = $("#dayMessage");
-  const dayKicker = $("#dayKicker");
-  const dayNumber = $("#dayNumber");
-  const heroButtonText = $("#heroButtonText");
-  const birthdayTitle = $("#birthdayTitle");
-  const birthdayCopy = $("#birthdayCopy");
+/* ==========================================
+   1. LOADER
+========================================== */
 
-  const stages = {
-    0: {
-      title: "Something lovely is on its way.",
-      description: "The little countdown will begin on 13 December.",
-      kicker: "GET READY FOR A LITTLE SURPRISE",
-      dayTitle: "Coming soon...",
-      message: "A little mystery, a few memories, and a day to celebrate.",
-      number: "SOON",
-      button: "Explore your little universe"
-    },
-    1: {
-      title: "The surprise begins.",
-      description: "Today is just the beginning. Come back tomorrow for another little reveal.",
-      kicker: "DAY 01 · THE TEASER",
-      dayTitle: "Something is coming...",
-      message: "ଏକ ଛୋଟ ଆଶ୍ଚର୍ଯ୍ୟ ତୁମ ପାଇଁ ଅପେକ୍ଷା କରୁଛି।",
-      number: "01 / 03",
-      button: "See today's surprise"
-    },
-    2: {
-      title: "One day to go!",
-      description: "A few memories today. The main celebration is almost here.",
-      kicker: "DAY 02 · THE MEMORIES",
-      dayTitle: "A little closer...",
-      message: "କିଛି ମୁହୂର୍ତ୍ତ ସବୁବେଳେ ମନେ ରହିଯାଏ।",
-      number: "02 / 03",
-      button: "See today's memories"
-    },
-    3: {
-      title: "Today is your day, Somya!",
-      description: "The birthday surprise is now unlocked. Wishing you the happiest birthday!",
-      kicker: "DAY 03 · THE BIG REVEAL",
-      dayTitle: "It's your day!",
-      message: "ଜନ୍ମଦିନର ଅନେକ ଅନେକ ଶୁଭେଚ୍ଛା! ❤️",
-      number: "03 / 03",
-      button: "Celebrate your day",
-      birthdayTitle: "A very happy birthday, Somya!",
-      birthdayCopy: "ଖୁସିରେ ରୁହ, ହସୁଥାଅ, ଆଉ ତୁମର ସବୁ ସ୍ୱପ୍ନ ପୂରଣ ହେଉ। Keep being wonderfully you."
-    }
+function setupLoader() {
+  const loader = document.getElementById("loader");
+
+  const hideLoader = () => {
+    if (loader) loader.classList.add("hidden");
   };
 
-  const s = stages[stage];
-  title.textContent = s.title;
-  description.textContent = s.description;
-  dayKicker.textContent = s.kicker;
-  dayTitle.textContent = s.dayTitle;
-  dayMessage.textContent = s.message;
-  dayNumber.textContent = s.number;
-  heroButtonText.textContent = s.button;
-  if (s.birthdayTitle) birthdayTitle.textContent = s.birthdayTitle;
-  if (s.birthdayCopy) birthdayCopy.textContent = s.birthdayCopy;
+  window.addEventListener("load", hideLoader, { once: true });
 
-  document.querySelectorAll(".timeline-item").forEach(item => {
-    const day = Number(item.dataset.day);
-    item.classList.toggle("active", (stage === 1 && day === 13) || (stage === 2 && day === 14) || (stage === 3 && day === 15));
-    item.classList.toggle("done", stage > 0 && day < 13 + stage - 1);
-  });
-
-  // Before birthday, keep the cake section visible as a preview. The actual birthday
-  // copy changes on 15 December. No secret assets are embedded/locked client-side.
-  $("#timerFootnote").textContent = `Counting down to 15 December · Indian Standard Time (${String(p.hour).padStart(2, "0")}:${String(p.minute).padStart(2, "0")} IST)`;
+  // Fallback in case an external asset is slow.
+  setTimeout(hideLoader, 2200);
 }
 
-document.querySelectorAll(".wish-card").forEach(card => {
-  card.addEventListener("click", () => {
-    const open = card.classList.toggle("open");
-    card.setAttribute("aria-expanded", String(open));
-    card.querySelector(".wish-tap").textContent = open ? "TAP TO CLOSE ↑" : "TAP TO OPEN ↗";
+
+/* ==========================================
+   2. DATE-BASED STAGES
+========================================== */
+
+function getIndiaDate() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+
+  const year = Number(parts.find(p => p.type === "year").value);
+  const month = Number(parts.find(p => p.type === "month").value);
+  const day = Number(parts.find(p => p.type === "day").value);
+
+  return { year, month, day };
+}
+
+function setupDateStage() {
+  let stage = PREVIEW_STAGE;
+
+  if (!stage) {
+    const { year, month, day } = getIndiaDate();
+
+    if (year < 2026 || (year === 2026 && month < 12)) {
+      stage = "mystery";
+    } else if (year === 2026 && month === 12 && day < 14) {
+      stage = "mystery";
+    } else if (year === 2026 && month === 12 && day === 14) {
+      stage = "memories";
+    } else {
+      stage = "birthday";
+    }
+  }
+
+  document.body.dataset.stage = stage;
+
+  // The "all" preview deliberately keeps every section visible.
+  if (stage === "all") {
+    document.body.dataset.stage = "all";
+  }
+}
+
+
+/* ==========================================
+   3. COUNTDOWN
+========================================== */
+
+function setupCountdown() {
+  const daysEl = document.getElementById("days");
+  const hoursEl = document.getElementById("hours");
+  const minutesEl = document.getElementById("minutes");
+  const secondsEl = document.getElementById("seconds");
+
+  if (!daysEl || !hoursEl || !minutesEl || !secondsEl) return;
+
+  function updateCountdown() {
+    const now = Date.now();
+    const difference = BIRTHDAY_DATE.getTime() - now;
+
+    if (difference <= 0) {
+      daysEl.textContent = "00";
+      hoursEl.textContent = "00";
+      minutesEl.textContent = "00";
+      secondsEl.textContent = "00";
+      return;
+    }
+
+    const days = Math.floor(difference / 86400000);
+    const hours = Math.floor((difference % 86400000) / 3600000);
+    const minutes = Math.floor((difference % 3600000) / 60000);
+    const seconds = Math.floor((difference % 60000) / 1000);
+
+    daysEl.textContent = String(days).padStart(2, "0");
+    hoursEl.textContent = String(hours).padStart(2, "0");
+    minutesEl.textContent = String(minutes).padStart(2, "0");
+    secondsEl.textContent = String(seconds).padStart(2, "0");
+  }
+
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+}
+
+
+/* ==========================================
+   4. NAVIGATION
+========================================== */
+
+function setupNavigation() {
+  const links = document.querySelectorAll(".nav-link");
+  const sections = document.querySelectorAll("main section[id]");
+
+  links.forEach(link => {
+    link.addEventListener("click", () => {
+      links.forEach(item => item.classList.remove("active"));
+      link.classList.add("active");
+    });
   });
-});
 
-$("#celebrateButton").addEventListener("click", () => {
-  $("#wishFeedback").textContent = "Make a wish, Somya! ✨ ତୁମର ସବୁ ସ୍ୱପ୍ନ ସତ ହେଉ।";
-  $("#flame").style.display = "none";
-  setTimeout(() => { $("#flame").style.display = ""; }, 1800);
-});
+  if (!("IntersectionObserver" in window)) return;
 
-const observer = new IntersectionObserver(entries => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add("visible");
-      observer.unobserve(entry.target);
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+
+      const currentId = entry.target.id;
+
+      links.forEach(link => {
+        link.classList.toggle(
+          "active",
+          link.getAttribute("href") === `#${currentId}`
+        );
+      });
+    });
+  }, {
+    threshold: 0.35
+  });
+
+  sections.forEach(section => observer.observe(section));
+}
+
+
+/* ==========================================
+   5. MUSIC PLAYER
+========================================== */
+
+function setupMusic() {
+  const audio = document.getElementById("bgMusic");
+  const enterBtn = document.getElementById("enterBtn");
+  const tapScreen = document.getElementById("tapScreen");
+  const musicToggle = document.getElementById("musicToggle");
+  const volumeToggle = document.getElementById("volumeToggle");
+
+  if (!audio) return;
+
+  let isPlaying = false;
+
+  function updateMusicUI() {
+    if (musicToggle) {
+      musicToggle.textContent = isPlaying ? "Ⅱ" : "▶";
+    }
+  }
+
+  async function playMusic() {
+    try {
+      await audio.play();
+      isPlaying = true;
+      updateMusicUI();
+
+      if (tapScreen) {
+        tapScreen.classList.remove("show");
+      }
+    } catch (error) {
+      isPlaying = false;
+      updateMusicUI();
+
+      if (tapScreen) {
+        tapScreen.classList.add("show");
+      }
+    }
+  }
+
+  function pauseMusic() {
+    audio.pause();
+    isPlaying = false;
+    updateMusicUI();
+  }
+
+  // Attempt autoplay. Browsers may block it until a user interacts.
+  playMusic();
+
+  if (enterBtn) {
+    enterBtn.addEventListener("click", () => {
+      playMusic();
+    });
+  }
+
+  if (musicToggle) {
+    musicToggle.addEventListener("click", () => {
+      if (audio.paused) {
+        playMusic();
+      } else {
+        pauseMusic();
+      }
+    });
+  }
+
+  if (volumeToggle) {
+    volumeToggle.addEventListener("click", () => {
+      audio.muted = !audio.muted;
+      volumeToggle.textContent = audio.muted ? "×" : "♫";
+    });
+  }
+
+  audio.addEventListener("play", () => {
+    isPlaying = true;
+    updateMusicUI();
+  });
+
+  audio.addEventListener("pause", () => {
+    isPlaying = false;
+    updateMusicUI();
+  });
+
+  audio.addEventListener("error", () => {
+    console.warn("Music file could not be loaded. Check the audio file path.");
+  });
+}
+
+
+/* ==========================================
+   6. MEMORIES GALLERY + LIGHTBOX
+========================================== */
+
+function setupGallery() {
+  const images = document.querySelectorAll(".memory-card img");
+  const lightbox = document.getElementById("lightbox");
+  const lightboxImage = document.getElementById("lightboxImage");
+  const closeBtn = document.getElementById("lightboxClose");
+
+  images.forEach(img => {
+    img.addEventListener("error", () => {
+      img.classList.add("image-error");
+      img.alt = "Add your photo to this memory slot";
+    });
+
+    img.addEventListener("click", () => {
+      if (!lightbox || !lightboxImage || !img.complete || img.naturalWidth === 0) {
+        return;
+      }
+
+      lightboxImage.src = img.src;
+      lightbox.classList.add("show");
+      document.body.classList.add("no-scroll");
+    });
+  });
+
+  function closeLightbox() {
+    if (!lightbox) return;
+
+    lightbox.classList.remove("show");
+    document.body.classList.remove("no-scroll");
+  }
+
+  if (closeBtn) {
+    closeBtn.addEventListener("click", closeLightbox);
+  }
+
+  if (lightbox) {
+    lightbox.addEventListener("click", event => {
+      if (event.target === lightbox) closeLightbox();
+    });
+  }
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeLightbox();
+  });
+}
+
+
+/* ==========================================
+   7. BIRTHDAY WISH + CONFETTI
+========================================== */
+
+function setupWishButton() {
+  const button = document.getElementById("celebrateBtn");
+  const message = document.getElementById("wishMessage");
+
+  if (!button) return;
+
+  button.addEventListener("click", () => {
+    createConfetti();
+
+    if (message) {
+      message.classList.add("show");
+
+      setTimeout(() => {
+        message.classList.remove("show");
+      }, 3500);
+    }
+
+    if (window.gsap) {
+      gsap.fromTo(
+        ".birthday-title",
+        { scale: 0.96, rotation: -1 },
+        {
+          scale: 1,
+          rotation: 0,
+          duration: 0.8,
+          ease: "elastic.out(1, 0.5)"
+        }
+      );
     }
   });
-}, { threshold: 0.12 });
-document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+}
 
-updateCountdown();
-setInterval(updateCountdown, 1000);
+function createConfetti() {
+  const colors = ["#d6b879", "#d9a6a0", "#a66f68", "#fffaf2", "#c58d79"];
+  const total = window.innerWidth < 600 ? 55 : 100;
+
+  for (let i = 0; i < total; i++) {
+    const piece = document.createElement("span");
+
+    piece.style.position = "fixed";
+    piece.style.left = `${Math.random() * 100}vw`;
+    piece.style.top = "-15px";
+    piece.style.width = `${5 + Math.random() * 7}px`;
+    piece.style.height = `${8 + Math.random() * 9}px`;
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.borderRadius = Math.random() > 0.5 ? "50%" : "2px";
+    piece.style.zIndex = "250";
+    piece.style.pointerEvents = "none";
+
+    document.body.appendChild(piece);
+
+    const duration = 2.5 + Math.random() * 2.5;
+    const drift = (Math.random() - 0.5) * 300;
+    const rotation = Math.random() * 900;
+
+    if (window.gsap) {
+      gsap.to(piece, {
+        y: window.innerHeight + 60,
+        x: drift,
+        rotation,
+        duration,
+        ease: "power1.in",
+        onComplete: () => piece.remove()
+      });
+    } else {
+      piece.animate([
+        { transform: "translateY(0) rotate(0deg)", opacity: 1 },
+        {
+          transform: `translate(${drift}px, ${window.innerHeight + 60}px) rotate(${rotation}deg)`,
+          opacity: 0.3
+        }
+      ], {
+        duration: duration * 1000,
+        easing: "ease-in",
+        fill: "forwards"
+      }).onfinish = () => piece.remove();
+    }
+  }
+}
+
+
+/* ==========================================
+   8. SCROLL REVEAL + GSAP
+========================================== */
+
+function setupRevealAnimations() {
+  const revealTargets = document.querySelectorAll(
+    ".section-heading, .memory-card, .thing-card, .little-note, .countdown, .birthday-content"
+  );
+
+  revealTargets.forEach(element => element.classList.add("reveal"));
+
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    }, {
+      threshold: 0.12
+    });
+
+    revealTargets.forEach(element => observer.observe(element));
+  } else {
+    revealTargets.forEach(element => element.classList.add("visible"));
+  }
+
+  // GSAP enhancement, when the CDN library is available.
+  if (!window.gsap) return;
+
+  gsap.from(".hero-eyebrow", {
+    opacity: 0,
+    y: 20,
+    duration: 1,
+    delay: 0.2,
+    ease: "power3.out"
+  });
+
+  gsap.from(".hero-title", {
+    opacity: 0,
+    y: 55,
+    duration: 1.3,
+    delay: 0.35,
+    ease: "power4.out"
+  });
+
+  gsap.from(".hero-description", {
+    opacity: 0,
+    y: 25,
+    duration: 1,
+    delay: 0.7,
+    ease: "power3.out"
+  });
+
+  gsap.from(".hero-actions", {
+    opacity: 0,
+    y: 20,
+    duration: 1,
+    delay: 0.9,
+    ease: "power3.out"
+  });
+
+  gsap.from(".visual-label", {
+    opacity: 0,
+    scale: 0.8,
+    duration: 1,
+    delay: 1,
+    stagger: 0.2,
+    ease: "back.out(1.7)"
+  });
+
+  if (window.ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+
+    gsap.utils.toArray(".memory-card").forEach((card, index) => {
+      gsap.fromTo(card,
+        { y: 55, opacity: 0, rotateX: 5 },
+        {
+          y: 0,
+          opacity: 1,
+          rotateX: 0,
+          duration: 1,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: card,
+            start: "top 88%",
+            once: true
+          },
+          delay: (index % 4) * 0.08
+        }
+      );
+    });
+
+    gsap.utils.toArray(".thing-card").forEach((card, index) => {
+      gsap.fromTo(card,
+        { y: 45, opacity: 0, rotateY: -8 },
+        {
+          y: 0,
+          opacity: 1,
+          rotateY: 0,
+          duration: 0.9,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: card,
+            start: "top 90%",
+            once: true
+          },
+          delay: index * 0.1
+        }
+      );
+    });
+  }
+}
+
+
+/* ==========================================
+   9. THREE.JS CINEMATIC 3D SCENE
+========================================== */
+
+function setup3DScene() {
+  const canvas = document.getElementById("threeCanvas");
+
+  if (!canvas || !window.THREE) {
+    console.warn("Three.js is unavailable. The rest of the website will still work.");
+    return;
+  }
+
+  const THREE = window.THREE;
+  const container = canvas.parentElement;
+
+  const scene = new THREE.Scene();
+
+  const camera = new THREE.PerspectiveCamera(
+    42,
+    container.clientWidth / container.clientHeight,
+    0.1,
+    100
+  );
+
+  camera.position.set(0, 0, 8);
+
+  let renderer;
+
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: "high-performance"
+    });
+  } catch (error) {
+    console.warn("WebGL could not start on this device.", error);
+    return;
+  }
+
+  const isMobile = window.matchMedia("(max-width: 650px)").matches;
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.35 : 1.8);
+
+  renderer.setPixelRatio(pixelRatio);
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.setClearColor(0x000000, 0);
+
+  // Lighting
+  const ambientLight = new THREE.AmbientLight(0xffe9d4, 1.2);
+  scene.add(ambientLight);
+
+  const warmLight = new THREE.PointLight(0xd6b879, 2.2, 30);
+  warmLight.position.set(3, 3, 5);
+  scene.add(warmLight);
+
+  const roseLight = new THREE.PointLight(0xd9a6a0, 1.8, 25);
+  roseLight.position.set(-4, -2, 3);
+  scene.add(roseLight);
+
+  // Central 3D glass-like crystal
+  const crystalGeometry = new THREE.IcosahedronGeometry(1.45, 2);
+
+  const crystalMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0xd9a6a0,
+    metalness: 0.18,
+    roughness: 0.2,
+    transmission: 0.25,
+    transparent: true,
+    opacity: 0.86,
+    clearcoat: 1,
+    clearcoatRoughness: 0.1,
+    flatShading: false
+  });
+
+  const crystal = new THREE.Mesh(crystalGeometry, crystalMaterial);
+  scene.add(crystal);
+
+  // Inner golden object
+  const innerGeometry = new THREE.OctahedronGeometry(0.58, 1);
+  const innerMaterial = new THREE.MeshStandardMaterial({
+    color: 0xd6b879,
+    metalness: 0.72,
+    roughness: 0.23,
+    emissive: 0x6d4930,
+    emissiveIntensity: 0.22
+  });
+
+  const innerShape = new THREE.Mesh(innerGeometry, innerMaterial);
+  scene.add(innerShape);
+
+  // Outer orbital rings
+  const ringMaterial = new THREE.MeshStandardMaterial({
+    color: 0xd6b879,
+    metalness: 0.75,
+    roughness: 0.3
+  });
+
+  const ringOne = new THREE.Mesh(
+    new THREE.TorusGeometry(2.05, 0.012, 12, 140),
+    ringMaterial
+  );
+
+  ringOne.rotation.x = 1.1;
+  ringOne.rotation.y = 0.35;
+  scene.add(ringOne);
+
+  const ringTwo = new THREE.Mesh(
+    new THREE.TorusGeometry(2.35, 0.008, 10, 140),
+    new THREE.MeshStandardMaterial({
+      color: 0xa66f68,
+      metalness: 0.6,
+      roughness: 0.35
+    })
+  );
+
+  ringTwo.rotation.x = -0.7;
+  ringTwo.rotation.y = 0.8;
+  scene.add(ringTwo);
+
+  // Floating mini glass spheres
+  const floatingObjects = [];
+
+  const sphereGeometry = new THREE.SphereGeometry(0.11, 24, 24);
+
+  const sphereMaterials = [
+    new THREE.MeshPhysicalMaterial({
+      color: 0xffe4d5,
+      metalness: 0.15,
+      roughness: 0.12,
+      transmission: 0.35,
+      transparent: true,
+      opacity: 0.9
+    }),
+    new THREE.MeshStandardMaterial({
+      color: 0xd6b879,
+      metalness: 0.75,
+      roughness: 0.25
+    }),
+    new THREE.MeshStandardMaterial({
+      color: 0xa66f68,
+      metalness: 0.45,
+      roughness: 0.3
+    })
+  ];
+
+  const objectCount = isMobile ? 9 : 16;
+
+  for (let i = 0; i < objectCount; i++) {
+    const material = sphereMaterials[i % sphereMaterials.length];
+    const sphere = new THREE.Mesh(sphereGeometry, material);
+
+    const angle = (i / objectCount) * Math.PI * 2;
+    const radius = 2.4 + Math.random() * 1.15;
+
+    sphere.position.set(
+      Math.cos(angle) * radius,
+      Math.sin(angle) * radius,
+      (Math.random() - 0.5) * 2.5
+    );
+
+    sphere.scale.setScalar(0.55 + Math.random() * 1.4);
+    scene.add(sphere);
+
+    floatingObjects.push({
+      mesh: sphere,
+      baseY: sphere.position.y,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.5 + Math.random()
+    });
+  }
+
+  // Particle field
+  const particleCount = isMobile ? 350 : 750;
+  const particlePositions = new Float32Array(particleCount * 3);
+
+  for (let i = 0; i < particleCount; i++) {
+    particlePositions[i * 3] = (Math.random() - 0.5) * 12;
+    particlePositions[i * 3 + 1] = (Math.random() - 0.5) * 10;
+    particlePositions[i * 3 + 2] = (Math.random() - 0.5) * 7;
+  }
+
+  const particleGeometry = new THREE.BufferGeometry();
+  particleGeometry.setAttribute(
+    "position",
+    new THREE.BufferAttribute(particlePositions, 3)
+  );
+
+  const particleMaterial = new THREE.PointsMaterial({
+    color: 0xc49b83,
+    size: isMobile ? 0.025 : 0.035,
+    transparent: true,
+    opacity: 0.72,
+    sizeAttenuation: true
+  });
+
+  const particles = new THREE.Points(particleGeometry, particleMaterial);
+  scene.add(particles);
+
+  // Mouse movement
+  let pointerX = 0;
+  let pointerY = 0;
+  let targetX = 0;
+  let targetY = 0;
+
+  const canUsePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+  if (canUsePointer) {
+    container.addEventListener("pointermove", event => {
+      const rect = container.getBoundingClientRect();
+
+      targetX = ((event.clientX - rect.left) / rect.width - 0.5) * 0.8;
+      targetY = ((event.clientY - rect.top) / rect.height - 0.5) * 0.6;
+    });
+
+    container.addEventListener("pointerleave", () => {
+      targetX = 0;
+      targetY = 0;
+    });
+  }
+
+  const clock = new THREE.Clock();
+
+  let animationFrame;
+  let isVisible = true;
+  let isReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function animate() {
+    animationFrame = requestAnimationFrame(animate);
+
+    if (!isVisible) return;
+
+    const time = clock.getElapsedTime();
+
+    pointerX += (targetX - pointerX) * 0.035;
+    pointerY += (targetY - pointerY) * 0.035;
+
+    if (!isReducedMotion) {
+      crystal.rotation.x = time * 0.16 + pointerY;
+      crystal.rotation.y = time * 0.23 + pointerX;
+
+      innerShape.rotation.x = -time * 0.3;
+      innerShape.rotation.y = time * 0.42;
+
+      ringOne.rotation.z = time * 0.12;
+      ringTwo.rotation.z = -time * 0.09;
+
+      particles.rotation.y = time * 0.018;
+      particles.rotation.x = Math.sin(time * 0.12) * 0.08;
+
+      floatingObjects.forEach((item, index) => {
+        item.mesh.position.y =
+          item.baseY + Math.sin(time * item.speed + item.phase) * 0.16;
+
+        item.mesh.rotation.x = time * 0.35 + index;
+        item.mesh.rotation.y = time * 0.25;
+      });
+
+      camera.position.x += (pointerX * 0.55 - camera.position.x) * 0.025;
+      camera.position.y += (-pointerY * 0.45 - camera.position.y) * 0.025;
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  animate();
+
+  // Pause rendering when the hero is outside the viewport.
+  if ("IntersectionObserver" in window) {
+    const visibilityObserver = new IntersectionObserver(entries => {
+      isVisible = entries[0].isIntersecting;
+    });
+
+    visibilityObserver.observe(container);
+  }
+
+  // Responsive canvas sizing.
+  function resizeScene() {
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+
+    if (!width || !height) return;
+
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(width, height);
+  }
+
+  window.addEventListener("resize", resizeScene);
+
+  // Stop animation when the tab is hidden.
+  document.addEventListener("visibilitychange", () => {
+    isVisible = !document.hidden;
+  });
+
+  // Clean up if the page is being unloaded.
+  window.addEventListener("pagehide", () => {
+    cancelAnimationFrame(animationFrame);
+    renderer.dispose();
+    crystalGeometry.dispose();
+    innerGeometry.dispose();
+    particleGeometry.dispose();
+    particleMaterial.dispose();
+  }, { once: true });
+}
+
+
+/* ==========================================
+   10. 3D TILT EFFECT FOR CARDS
+========================================== */
+
+function setupMagneticEffects() {
+  const cards = document.querySelectorAll(".memory-card, .thing-card");
+
+  const supportsHover = window.matchMedia(
+    "(hover: hover) and (pointer: fine)"
+  ).matches;
+
+  if (!supportsHover) return;
+
+  cards.forEach(card => {
+    card.addEventListener("pointermove", event => {
+      const rect = card.getBoundingClientRect();
+
+      const x = (event.clientX - rect.left) / rect.width;
+      const y = (event.clientY - rect.top) / rect.height;
+
+      const rotateY = (x - 0.5) * 7;
+      const rotateX = (0.5 - y) * 7;
+
+      card.style.transform =
+        `translateY(-7px) perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    });
+
+    card.addEventListener("pointerleave", () => {
+      card.style.transform = "";
+    });
+  });
+}
