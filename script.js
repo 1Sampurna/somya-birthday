@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupNavigation();
   setupMusic();
   setupGallery();
-  setupWishButton();
+  setupCakeExperience();
   setupRevealAnimations();
   setup3DScene();
   setupMagneticEffects();
@@ -71,7 +71,8 @@ function getIndiaDate() {
 }
 
 function setupDateStage() {
-  let stage = PREVIEW_STAGE;
+  const requestedPreview = new URLSearchParams(window.location.search).get("preview");
+  let stage = PREVIEW_STAGE || (["mystery", "memories", "birthday", "all"].includes(requestedPreview) ? requestedPreview : null);
 
   if (!stage) {
     const { year, month, day } = getIndiaDate();
@@ -851,5 +852,170 @@ function setupMagneticEffects() {
     card.addEventListener("pointerleave", () => {
       card.style.transform = "";
     });
+  });
+}
+
+
+/* ==========================================
+   10. INTERACTIVE PINK BIRTHDAY CAKE
+========================================== */
+
+function setupCakeExperience() {
+  const openButton = document.getElementById("celebrateBtn");
+  const modal = document.getElementById("cakeExperience");
+  const closeButton = document.getElementById("cakeClose");
+  const actionButton = document.getElementById("cakeActionBtn");
+  const title = document.getElementById("cakeStepTitle");
+  const copy = document.getElementById("cakeStepCopy");
+  const candles = document.getElementById("cakeCandles");
+  const cake = document.getElementById("pinkCake");
+  const knife = document.getElementById("cakeKnife");
+  const dragHint = document.getElementById("cakeDragHint");
+  const tapCut = document.getElementById("cakeTapCut");
+  const finalNote = document.getElementById("cakeFinalNote");
+
+  if (!openButton || !modal || !actionButton || !cake) return;
+
+  let step = 0;
+  let dragging = false;
+  let dragStartX = 0;
+  let dragged = false;
+
+  function openExperience() {
+    step = 0;
+    resetCake();
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("no-scroll");
+    updateStep();
+  }
+
+  function closeExperience() {
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("no-scroll");
+  }
+
+  function resetCake() {
+    candles.classList.remove("candles-out");
+    cake.classList.remove("is-cut");
+    knife.classList.remove("knife-ready", "knife-done");
+    knife.style.left = "8%";
+    knife.style.top = "65%";
+    knife.hidden = true;
+    dragHint.hidden = true;
+    tapCut.hidden = true;
+    finalNote.classList.remove("show");
+  }
+
+  function updateStep() {
+    if (step === 0) {
+      title.textContent = "Something sweet is waiting...";
+      copy.textContent = "A little pink cake, made just for your special day.";
+      actionButton.innerHTML = 'Let’s make a wish <span>✦</span>';
+      actionButton.hidden = false;
+      knife.hidden = true;
+      dragHint.hidden = true;
+      tapCut.hidden = true;
+    } else if (step === 1) {
+      title.textContent = "Close your eyes. Make a wish.";
+      copy.textContent = "Take a little moment for yourself. Your wish is yours to keep.";
+      actionButton.innerHTML = 'Blow out the candles <span>♡</span>';
+    } else if (step === 2) {
+      title.textContent = "Your wish is sent into the universe.";
+      copy.textContent = "Now comes the sweetest part...";
+      actionButton.innerHTML = 'Let’s cut the cake <span>✦</span>';
+    } else if (step === 3) {
+      title.textContent = "Cake time, birthday girl!";
+      copy.textContent = "Drag the little knife across the cake to take the first slice.";
+      actionButton.hidden = true;
+      knife.hidden = false;
+      knife.classList.add("knife-ready");
+      dragHint.hidden = false;
+      tapCut.hidden = false;
+    } else {
+      title.textContent = "HAPPY BIRTHDAY, SOMYA!";
+      copy.textContent = "A little cake, a little happiness, and a whole lot of wishes for you.";
+      actionButton.hidden = true;
+      knife.hidden = true;
+      dragHint.hidden = true;
+      tapCut.hidden = true;
+      finalNote.classList.add("show");
+      createConfetti();
+      createConfetti();
+    }
+  }
+
+  function finishCut() {
+    if (step !== 3) return;
+    step = 4;
+    cake.classList.add("is-cut");
+    knife.classList.remove("knife-ready");
+    knife.classList.add("knife-done");
+    if (window.gsap) {
+      gsap.fromTo(".cake-slice",
+        { y: 0, x: 0, rotation: 0 },
+        { y: -18, x: 35, rotation: 12, duration: 0.8, ease: "back.out(1.7)" }
+      );
+    }
+    updateStep();
+  }
+
+  openButton.addEventListener("click", openExperience);
+  closeButton.addEventListener("click", closeExperience);
+  modal.addEventListener("click", event => {
+    if (event.target === modal) closeExperience();
+  });
+
+  actionButton.addEventListener("click", () => {
+    if (step === 0) {
+      step = 1;
+    } else if (step === 1) {
+      candles.classList.add("candles-out");
+      step = 2;
+    } else if (step === 2) {
+      step = 3;
+    }
+    updateStep();
+  });
+
+  tapCut.addEventListener("click", finishCut);
+
+  knife.addEventListener("pointerdown", event => {
+    if (step !== 3) return;
+    dragging = true;
+    dragged = false;
+    dragStartX = event.clientX;
+    knife.setPointerCapture(event.pointerId);
+    knife.classList.add("is-dragging");
+    event.preventDefault();
+  });
+
+  knife.addEventListener("pointermove", event => {
+    if (!dragging) return;
+    const deltaX = event.clientX - dragStartX;
+    if (Math.abs(deltaX) > 12) dragged = true;
+    const stageRect = document.getElementById("interactiveCakeStage").getBoundingClientRect();
+    const nextLeft = Math.max(2, Math.min(82, ((event.clientX - stageRect.left) / stageRect.width) * 100 - 5));
+    knife.style.left = `${nextLeft}%`;
+    knife.style.top = `${Math.max(38, Math.min(76, ((event.clientY - stageRect.top) / stageRect.height) * 100 - 8))}%`;
+  });
+
+  knife.addEventListener("pointerup", event => {
+    if (!dragging) return;
+    dragging = false;
+    knife.classList.remove("is-dragging");
+    if (dragged && Math.abs(event.clientX - dragStartX) > 65) {
+      finishCut();
+    }
+  });
+
+  knife.addEventListener("pointercancel", () => {
+    dragging = false;
+    knife.classList.remove("is-dragging");
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && modal.classList.contains("is-open")) closeExperience();
   });
 }
