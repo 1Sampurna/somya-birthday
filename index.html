@@ -325,7 +325,7 @@
         </div>
 
         <button class="primary-btn birthday-btn" id="celebrateBtn">
-          Make a wish <span>✦</span>
+          Open your cake surprise <span>✦</span>
         </button>
 
         <p class="birthday-signoff">With lots of good wishes, always ♡</p>
@@ -337,6 +337,52 @@
     </section>
 
   </main>
+
+
+
+  <!-- Interactive birthday cake experience -->
+  <div class="cake-experience" id="cakeExperience" aria-hidden="true">
+    <div class="cake-experience-card">
+      <button class="cake-close" id="cakeClose" aria-label="Close cake experience">×</button>
+      <p class="eyebrow">A LITTLE BIRTHDAY MOMENT</p>
+      <h2 id="cakeStepTitle">Something sweet is waiting...</h2>
+      <p class="cake-step-copy" id="cakeStepCopy">A little pink cake, made just for your special day.</p>
+
+      <div class="interactive-cake-stage" id="interactiveCakeStage">
+        <div class="cake-sparkle sparkle-a">✦</div>
+        <div class="cake-sparkle sparkle-b">✧</div>
+        <div class="pink-cake" id="pinkCake">
+          <div class="cake-candles" id="cakeCandles">
+            <span class="birthday-candle candle-a"><i></i></span>
+            <span class="birthday-candle candle-b"><i></i></span>
+            <span class="birthday-candle candle-c"><i></i></span>
+          </div>
+          <div class="pink-cake-top"></div>
+          <div class="pink-cake-body">
+            <span class="frosting-drip drip-a"></span>
+            <span class="frosting-drip drip-b"></span>
+            <span class="frosting-drip drip-c"></span>
+            <span class="cake-pearl pearl-a"></span>
+            <span class="cake-pearl pearl-b"></span>
+            <span class="cake-pearl pearl-c"></span>
+            <span class="cake-rose rose-a">✿</span>
+            <span class="cake-rose rose-b">✿</span>
+          </div>
+          <div class="pink-cake-plate"></div>
+          <div class="cake-slice" id="cakeSlice"></div>
+        </div>
+        <button class="cake-knife" id="cakeKnife" type="button" aria-label="Drag knife across the cake">🔪</button>
+        <div class="cake-cut-line" id="cakeCutLine"></div>
+      </div>
+
+      <div class="cake-controls">
+        <button class="primary-btn" id="cakeActionBtn">Let's make a wish <span>✦</span></button>
+        <p class="cake-drag-hint" id="cakeDragHint" hidden>Drag the little knife across the cake to cut a slice.</p>
+        <button class="cake-skip-cut" id="cakeTapCut" hidden>Tap here to cut the cake</button>
+      </div>
+      <p class="cake-final-note" id="cakeFinalNote">Made with lots of good wishes ♡</p>
+    </div>
+  </div>
 
   <footer class="site-footer">
     <span>MADE WITH ♡</span>
